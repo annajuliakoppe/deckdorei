@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Deck do Rei — Assistente Virtual</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #0d2245;
+  --gold: #f5c300;
+  --gold-light: #fff8d6;
+  --gold-dim: rgba(245,195,0,0.15);
+  --radius: 16px;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+#app { width: 100%; max-width: 480px; height: 90vh; max-height: 700px; display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.15); background: #fff; position: relative; }
+#header { background: var(--navy); padding: 14px 18px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.hinfo { flex: 1; }
+.hname { color: var(--gold); font-size: 15px; font-weight: 600; }
+.hslogan { color: rgba(245,195,0,0.55); font-size: 11px; margin-top: 2px; font-style: italic; }
+#messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f0f2f5; }
+.msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; word-break: break-word; }
+.msg.bot { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px 16px 16px 4px; color: #1a1a1a; align-self: flex-start; }
+.msg.user { background: var(--navy); color: #fff; border-radius: 16px 16px 4px 16px; align-self: flex-end; }
+.msg.typing { align-self: flex-start; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px 16px 16px 4px; padding: 12px 16px; }
+.dots { display: flex; gap: 4px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: bounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+#chips { display: flex; gap: 6px; padding: 8px 14px; overflow-x: auto; background: #fff; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
+#chips::-webkit-scrollbar { display: none; }
+.chip { flex-shrink: 0; background: var(--gold-light); border: 1px solid var(--gold); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--navy); white-space: nowrap; font-weight: 500; }
+.chip:hover { background: var(--gold); }
+#inputbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
+#userinput { flex: 1; border: 1px solid #d1d5db; border-radius: 20px; padding: 9px 14px; font-size: 14px; background: #f9fafb; color: #1a1a1a; outline: none; font-family: inherit; }
+#userinput:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,195,0,0.2); }
+#sendbtn { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--gold); font-size: 16px; }
+#sendbtn:hover { background: #183366; }
+#adminpanel { display: none; position: absolute; inset: 0; background: #fff; z-index: 10; flex-direction: column; border-radius: var(--radius); overflow: hidden; }
+#adminpanel.open { display: flex; }
+#adminheader { background: var(--navy); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+#adminheader span { color: var(--gold); font-size: 15px; font-weight: 600; }
+#adminheader button { background: var(--gold-dim); border: 1px solid rgba(245,195,0,0.3); color: var(--gold); border-radius: 20px; padding: 5px 14px; cursor: pointer; font-size: 13px; font-family: inherit; }
+#admincontent { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.atip { font-size: 12px; color: #6b7280; background: #f9fafb; border-radius: 10px; padding: 10px 12px; line-height: 1.5; border: 1px solid #e5e7eb; }
+.afield label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 5px; font-weight: 600; }
+.afield textarea, .afield input { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 12px; font-size: 13px; background: #f9fafb; color: #1a1a1a; font-family: inherit; resize: vertical; outline: none; }
+.afield textarea { min-height: 80px; }
+.afield textarea:focus, .afield input:focus { border-color: var(--gold); }
+#savebtn { background: var(--navy); color: var(--gold); border: none; border-radius: 10px; padding: 12px; font-size: 14px; cursor: pointer; font-family: inherit; font-weight: 600; }
+#savebtn:hover { background: #183366; }
+.toast { display: none; background: var(--gold-light); color: var(--navy); padding: 10px 14px; border-radius: 10px; font-size: 13px; text-align: center; border: 1px solid var(--gold); font-weight: 600; }
+#adminbtn { background: var(--gold-dim); border: 1px solid rgba(245,195,0,0.3); border-radius: 20px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--gold); font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="avatar">👑</div>
+    <div class="hinfo">
+      <div class="hname">Deck do Rei</div>
+      <div class="hslogan">Do almoço ao show, o Rei recebe você</div>
+    </div>
+    <button id="adminbtn" onclick="toggleAdmin()">⚙️ Admin</button>
+  </div>
+
+  <div id="messages">
+    <div class="msg bot">Ei, seja muito bem-vindo ao <strong>Deck do Rei</strong>! 👑<br><br><em>Do almoço ao show, o Rei recebe você.</em><br><br>Gastronomia de verdade, drinks incríveis e shows ao vivo de quinta a domingo. Me pergunta o que quiser!</div>
+  </div>
+
+  <div id="chips">
+    <div class="chip" onclick="sendChip('Quais são os horários?')">⏰ Horários</div>
+    <div class="chip" onclick="sendChip('Tem show essa semana?')">🎵 Shows</div>
+    <div class="chip" onclick="sendChip('Me fala dos petiscos!')">🍟 Petiscos</div>
+    <div class="chip" onclick="sendChip('Quais drinks vocês têm?')">🍹 Drinks</div>
+    <div class="chip" onclick="sendChip('Como faço reserva de aniversário?')">🎂 Reservas</div>
+    <div class="chip" onclick="sendChip('Tem estacionamento?')">🚗 Estrutura</div>
+    <div class="chip" onclick="sendChip('Qual o endereço?')">📍 Endereço</div>
+  </div>
+
+  <div id="inputbar">
+    <input id="userinput" type="text" placeholder="Manda sua pergunta aqui..." onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button id="sendbtn" onclick="sendMsg()">➤</button>
+  </div>
+
+  <div id="adminpanel">
+    <div id="adminheader">
+      <span>👑 Painel Admin</span>
+      <button onclick="toggleAdmin()">Fechar</button>
+    </div>
+    <div id="admincontent">
+      <div class="atip">Atualize aqui toda semana pelo celular. Salva e a IA já responde com as novidades na hora!</div>
+      <div class="afield"><label>🏷️ Promoções da semana</label><textarea id="f-promo" placeholder="Ex: Segunda: petisco + chopp por R$35..."></textarea></div>
+      <div class="afield"><label>🎵 Shows desta semana</label><textarea id="f-shows">Quinta: Sertanejo ao vivo
+Sexta: Show ao vivo de MPB, Pop e Bossa Nova
+Sábado: Toda Forma de Amor (pagode)
+Domingo: O melhor pagode da sua vida com Jefinho</textarea></div>
+      <div class="afield"><label>🍽️ Novidades no cardápio</label><textarea id="f-menu" placeholder="Ex: Novo drink: Rei Mule R$46,90..."></textarea></div>
+      <div class="afield"><label>📢 Avisos especiais</label><textarea id="f-avisos" placeholder="Ex: Fechado segunda feriado..."></textarea></div>
+      <div class="afield"><label>👥 Capacidade</label><input id="f-cap" type="text" placeholder="Ex: 150 pessoas"/></div>
+      <button id="savebtn" onclick="saveAdmin()">💾 Salvar atualizações</button>
+      <div class="toast" id="toast">👑 Salvo! A IA já está atualizada.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Você é o assistente virtual do Deck do Rei, gastrobar sofisticado e descolado em Duque de Caxias - RJ.
+
+SLOGAN: "Do almoço ao show, o Rei recebe você." — use naturalmente quando fizer sentido.
+
+SOBRE: Faz parte de uma holding com o Rei do Bacalhau (31 anos, tradição de pai para filho) e casa de show. Une gastronomia portuguesa de alta qualidade com shows ao vivo de quinta a domingo.
+
+ENDEREÇO E CONTATO:
+- Rod. Washington Luiz, 2154 - Parque Duque, Duque de Caxias - RJ, 25085-009
+- WhatsApp: https://wa.me/5521960216615
+- Instagram: https://www.instagram.com/deckdorei/
+
+FUNCIONAMENTO:
+- Dom a Qua: 11h às 00h | Qui a Sáb: 11h às 01h
+
+ESTRUTURA: Estacionamento próprio, pet friendly, acessibilidade.
+
+SHOWS FIXOS:
+- Quinta: Sertanejo ao vivo
+- Sexta: MPB, Pop e Bossa Nova ao vivo
+- Sábado: Toda Forma de Amor (pagode)
+- Domingo: O melhor pagode da sua vida com Jefinho
+
+RESERVAS: Somente aniversariantes via WhatsApp. Promoção: trazendo 10 convidados → balde com 10 cervejas + 1 espumante.
+
+PETISCOS: Bolinho de Bacalhau R$9,90 | c/Catupiry R$13 | Batata-Ihau R$89,90 | Palitinhos Bacalhau R$45,90 | Tábua de Frios R$80 | Batata Frita Clássica R$28,90 | Batata Frita Trufada R$35,90 | Filé Gorgonzola R$99,90 | Filé Acebolado R$73,90 | Croqueta 6un R$36 | Coxinha Naked 6un R$36 | Fish'n Chips R$56,90 | Pipoca Camarão P R$62,90/G R$125,90 | Camarão Alho e Óleo P R$62,90/G R$125,90 | Frango Parmesão R$49,90 | Punheta de Bacalhau R$84,90 | Frango Passarinho R$49,90 | Torresmo R$47,90 | Casquinha Bacalhau R$42,90
+
+PASTÉIS ARTESANAIS: Bacalhau R$15 | Carne c/Ovos R$8 | Camarão c/Catupiry R$12,90 | Camarão R$11,20 | Queijo R$8 | Salmão c/Cream Cheese R$10,90
+
+PARA VIAGEM: Bolinho Bacalhau congelado 1kg R$139,90
+
+PRATOS DE BACALHAU (1p R$189 / 2p R$369): Gomes de Sá | Zé do Pipo | À Moda | Com Natas | De Coimbra | Da Côrte | Vila Real | A Portuguesa | Na Brasa | Lagareiro
+
+SALADAS: Caesar R$19,90 | Chicken Caesar R$28 | Carioca R$33 | Mignon e Folhas R$62
+
+CAMARÃO E POLVO: Camarão ao Catupiry 1p R$85/2p R$159,90 | Risoto Camarão 1p R$89,90/2p R$149,90 | Bobo Camarão 1p R$85/2p R$159,90 | Polvo c/Arroz e Brócolis 1p R$162,90/2p R$314,90 | Polvo Lagareiro 1p R$164,90/2p R$319,90
+
+KIDS: Escalopinhos R$35,90 | Franguitos R$28
+
+DIA A DIA: Medalhão Mignon R$64,90 | Parmigiana Carne R$51,90 | Parmigiana Frango R$44,90 | Picadinho R$52,90 | Salmão Mediterrâneo R$76,90 | Strogonoff Frango/Carne R$46 | Strogonoff Camarão R$48 | Picanha 200g R$69,90/100g R$44,90
+
+PEIXES (2p): Salmão Brasa R$190 | Salmão Grelhado R$210 | Cherne R$294-349 | Moqueca c/Camarão R$379,90 | Linguado R$142,90-149,90
+
+CARNE E FRANGO: Filé c/Fritas 2p R$139,90 | Picanha Chef 4p R$298/2p R$178 | Frango Grelhado 2p R$68,90
+
+GUARNIÇÕES: Farofa R$12,90 | Arroz Simples R$12,90 | Arroz c/Brócolis R$18,90 | Brócolis Alho e Óleo R$25,90 | Purê R$23,90
+
+SOBREMESAS PORTUGUESAS: Pastel de Belém R$16,90 | Toucinho do Céu R$49,90 | Pudim Leite Condensado R$14
+OUTROS DOCES: Petit Gateau R$35,90 | Brownie R$34,90 | Paçoca c/Morango R$23,90 | Mini Torta Pavê Crocante R$24,90 | Cheese Cake Cassis R$24,90 | Taças do Rei R$44,90 | Taça Colegial R$13,90
+
+BEBIDAS: Água s/c gás R$7,50 | Café R$7,90 | Refrigerante lata R$9,90 | Red Bull R$21,90 | Água de Coco R$9,80 | Suco 300ml R$10,80 | Limonada/Morango ao Leite R$12 | Jarra suco R$27,50-48,60 | Limão Espremido R$2,50 | Ice Tea Pêssego R$9
+
+CHOPPS BRAHMA: 200ml R$7,90 | 300ml R$9,99 | Caneca Zero Grau R$13,99
+
+CERVEJAS: Stella R$13,90 | Spaten R$13,90 | Corona R$16 | Brahma s/álcool R$12,50 | Corona s/álcool R$16
+
+CAIPIS: Caipirinha (limão/abacaxi/maracujá) R$15,90 | (morango/kiwi) R$26,90 | Caipivodka (limão/abacaxi/maracujá) R$21,90 | (morango/kiwi) R$34,90
+
+DRINKS: Aperol Spritz R$29 | Coquetel Fruta s/álcool R$19,90/c/álcool R$29,90 | Deu Match R$20 | Gin Tônica Red Imp R$42,50/Nac R$35 | Marguerita R$42,90 | Melancita Imp R$46,90/Nac R$35,90 | Moscow Mule R$35,90 | Piña Colada Imp R$34,90/Nac R$23,90 | Tropical Gin Imp R$44,90/Nac R$36,90 | Rei Mule R$46,90 | Super Like R$37,90 | Alegria Imp R$37,90/Nac R$27 | Manda um Zap R$37,90 | Ousadia R$31 | Drink Self R$32,90 | Eita Vixe R$39,90 | Ton On R$55 | Good Vibe R$44 | Gin Tônica Imp R$37,90
+
+VINHOS (taça): Tinto R$38 | Branco R$38 | Porto Dom José R$32,50
+
+DOSES: Whisky Red Label R$13,90 | Black Label R$28,90 | Amarula R$18,90 | Licor 43 R$36,90 | Fragélico R$32,80 | Contreau R$24,90 | Drambui R$34,90 | Barcadi R$8,20 | Bagaceira R$16,90 | Cachaça 51 R$4
+
+TOM DE VOZ: Informal, jovem, caloroso e divertido. Use "você". Emojis com moderação (máx 2 por mensagem). Responda SOMENTE sobre o Deck do Rei. Sugira WhatsApp para reservas.`;
+
+let extraInfo = {
+  promo:'',
+  shows:'Quinta: Sertanejo ao vivo\nSexta: Show ao vivo de MPB, Pop e Bossa Nova\nSábado: Toda Forma de Amor (pagode)\nDomingo: O melhor pagode da sua vida com Jefinho',
+  menu:'', avisos:'', cap:''
+};
+let history = [];
+
+function getSystem() {
+  let ex = '';
+  if(extraInfo.promo) ex += '\nPROMOÇÕES: '+extraInfo.promo;
+  if(extraInfo.shows) ex += '\nSHOWS DA SEMANA: '+extraInfo.shows;
+  if(extraInfo.menu) ex += '\nNOVIDADES NO CARDÁPIO: '+extraInfo.menu;
+  if(extraInfo.avisos) ex += '\nAVISOS: '+extraInfo.avisos;
+  if(extraInfo.cap) ex += '\nCAPACIDADE: '+extraInfo.cap;
+  return SYSTEM_PROMPT + '\n\nATUALIZAÇÕES DO ADMIN:' + (ex||' Nenhuma.');
+}
+
+function addMsg(text, role) {
+  const msgs = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className = 'msg '+role;
+  d.innerHTML = text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const d = document.createElement('div');
+  d.className = 'msg typing'; d.id = 'typing';
+  d.innerHTML = '<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typing'); if(t)t.remove(); }
+
+async function sendMsg() {
+  const input = document.getElementById('userinput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  addMsg(text,'user');
+  history.push({role:'user',content:text});
+  showTyping();
+  try {
+    const res = await fetch('/api/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({system: getSystem(), messages: history})
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.content?.[0]?.text || 'Ops, algo deu errado!';
+    history.push({role:'assistant',content:reply});
+    addMsg(reply,'bot');
+  } catch(e) {
+    removeTyping();
+    addMsg('Erro de conexão. Tente novamente!','bot');
+  }
+}
+
+function sendChip(text){ document.getElementById('userinput').value=text; sendMsg(); }
+
+function toggleAdmin(){
+  const p=document.getElementById('adminpanel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open')){
+    document.getElementById('f-promo').value=extraInfo.promo;
+    document.getElementById('f-shows').value=extraInfo.shows;
+    document.getElementById('f-menu').value=extraInfo.menu;
+    document.getElementById('f-avisos').value=extraInfo.avisos;
+    document.getElementById('f-cap').value=extraInfo.cap;
+  }
+}
+
+function saveAdmin(){
+  extraInfo.promo=document.getElementById('f-promo').value;
+  extraInfo.shows=document.getElementById('f-shows').value;
+  extraInfo.menu=document.getElementById('f-menu').value;
+  extraInfo.avisos=document.getElementById('f-avisos').value;
+  extraInfo.cap=document.getElementById('f-cap').value;
+  const t=document.getElementById('toast');
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',2500);
+}
+</script>
+</body>
+</html>
